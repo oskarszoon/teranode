@@ -18,9 +18,8 @@ permissions:
 jobs:
   go-test:
     name: Go test ${{ matrix.shard }}
-    # ARM runner (see teranode_pr_tests.yaml): more headroom for the heavy
-    # `make test` -race+coverage compile; runs natively on arm64.
-    runs-on: teranode-runner-16-core-arm
+    # 16 cores: headroom for the heavy `make test` -race+coverage compile.
+    runs-on: teranode-sh-16
     # make test is split so its slowest package, stores/utxo/aerospike (~15 min
     # under -race and coverage), runs beside the rest instead of setting the
     # whole job's wall time, and so the two biggest test binaries don't share a
@@ -83,7 +82,7 @@ jobs:
 
   smoketest:
     name: smoketest
-    runs-on: teranode-runner-8-core
+    runs-on: teranode-sh-8
     continue-on-error: true
     steps:
       - name: Login to Docker Hub
@@ -120,8 +119,7 @@ jobs:
 
   prunertest:
     name: prunertest
-    # arm64: aerospike (8.1, arm64), no SV-node (see teranode_pr_smoketests.yaml).
-    runs-on: teranode-runner-8-core-arm
+    runs-on: teranode-sh-8
     continue-on-error: true
     steps:
       - name: Login to Docker Hub
@@ -158,7 +156,7 @@ jobs:
 
   sonarqube:
     name: Sonarqube
-    runs-on: teranode-runner-8-core
+    runs-on: teranode-sh-8
     needs: go-test
     timeout-minutes: 15
     steps:

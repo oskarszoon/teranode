@@ -19,7 +19,7 @@ jobs:
   # Chain Integrity Test with 3 block generators
   chainintegrity:
     name: Chain Integrity Test
-    runs-on: teranode-runner-16-core
+    runs-on: teranode-sh-16
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -177,7 +177,7 @@ jobs:
         if: always()
         run: docker compose -f compose/docker-compose-3blasters.yml down
   run-daemon-tests:
-    runs-on: teranode-runner-16-core
+    runs-on: teranode-sh-16
     steps:
       - name: Checkout code
         uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4
@@ -203,7 +203,7 @@ jobs:
 
   chaostest:
     name: chaostest
-    runs-on: teranode-runner-4-core
+    runs-on: teranode-sh-4
     steps:
       - name: Login to Docker Hub
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3
@@ -281,7 +281,7 @@ jobs:
 
   chaostest2:
     name: chaostest2
-    runs-on: teranode-runner-4-core
+    runs-on: teranode-sh-4
     steps:
       - name: Login to Docker Hub
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3
@@ -385,7 +385,7 @@ jobs:
   # trend upward. The sample series (and, on failure, heap/goroutine profiles) are uploaded for diagnosis.
   soaktest:
     name: soaktest
-    runs-on: teranode-runner-4-core
+    runs-on: teranode-sh-4
     timeout-minutes: 160
     steps:
       - name: Checkout code

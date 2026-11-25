@@ -29,8 +29,7 @@ env:
 jobs:
   golangci-lint:
     name: golangci-lint
-    # arm64-safe: pure Go analysis, no containers (golangci-lint ships arm64).
-    runs-on: teranode-runner-8-core-arm
+    runs-on: teranode-sh-8
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4
 
@@ -76,8 +75,7 @@ jobs:
     name: consensus-vectors
     # bitcoin-sv's script, transaction and signature hash vectors (test/consensus),
     # which make test skips with the rest of test/. Seconds, no -race.
-    # arm64-safe: gobdk ships arm64 libraries.
-    runs-on: teranode-runner-8-core-arm
+    runs-on: teranode-sh-8
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4
 
@@ -101,7 +99,7 @@ jobs:
     # under -race and coverage), runs beside the rest instead of setting the
     # whole job's wall time, and so the two biggest test binaries don't share a
     # runner's memory. The `test` job below is the required check.
-    runs-on: teranode-runner-16-core-arm
+    runs-on: teranode-sh-16
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -234,7 +232,7 @@ jobs:
     # Gated on the AEROSPIKE_NATIVE_OPS_IMAGE repository variable so the job
     # is inert until the fork image is published to a registry CI can reach.
     if: vars.AEROSPIKE_NATIVE_OPS_IMAGE != ''
-    runs-on: teranode-runner-8-core-arm
+    runs-on: teranode-sh-8
     permissions:
       contents: read
       packages: read
@@ -257,10 +255,18 @@ jobs:
       - name: Restore Go caches
         uses: ./.github/actions/go-cache
 
+      # Run the fork image on the runner's own arch; the image must publish it.
+      - name: Select the aerospike image platform
+        run: |
+          case "$(uname -m)" in
+            x86_64) echo "AEROSPIKE_CONTAINER_PLATFORM=linux/amd64" >> "$GITHUB_ENV" ;;
+            aarch64) echo "AEROSPIKE_CONTAINER_PLATFORM=linux/arm64" >> "$GITHUB_ENV" ;;
+            *) echo "::error::unsupported arch $(uname -m)"; exit 1 ;;
+          esac
+
       - name: Run aerospike store suite with native ops
         env:
           AEROSPIKE_CONTAINER_IMAGE: ${{ vars.AEROSPIKE_NATIVE_OPS_IMAGE }}
-          AEROSPIKE_CONTAINER_PLATFORM: linux/arm64
           AEROSPIKE_EXPECT_NATIVE_OPS: "true"
           SETTINGS_CONTEXT: test
         run: |
