@@ -1,0 +1,40 @@
+name: 'Runner usage'
+description: >
+  Log the runner's CPU, memory and disk at the end of a job, so the real
+  per-label use can be read from job logs when sizing self-hosted runners.
+
+  Call it as the last step with `if: always()`, after checkout. It never fails
+  the job: every probe tolerates a missing tool or file. free and df show the
+  host or pod; the cgroup lines show the limit and peak of the job container
+  itself. Containers a job starts run under the Docker daemon, so their disk
+  shows in `docker system df`, not in the cgroup peak.
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Log runner CPU, memory and disk use
+      shell: bash
+      run: |
+        set +e
+        echo "::group::Runner usage: ${RUNNER_NAME:-unknown} ($(uname -m))"
+        echo "--- nproc"
+        nproc
+        echo "--- free -g"
+        free -g
+        echo "--- df -h"
+        df -h -x tmpfs -x devtmpfs -x squashfs 2>/dev/null || df -h
+        echo "--- cgroup"
+        for f in cpu.max memory.max memory.peak; do
+          [ -r "/sys/fs/cgroup/$f" ] && echo "$f: $(cat "/sys/fs/cgroup/$f")"
+        done
+        echo "--- du"
+        du -sh "${GITHUB_WORKSPACE}" "${HOME}/go/pkg/mod" "${HOME}/.cache/go-build" /tmp 2>/dev/null
+        echo "--- docker system df"
+        if command -v docker >/dev/null 2>&1; then
+          docker info --format 'daemon: {{.NCPU}} CPUs, {{.MemTotal}} bytes, root {{.DockerRootDir}}'
+          docker system df
+        else
+          echo "docker not installed"
+        fi
+        echo "::endgroup::"
+        exit 0

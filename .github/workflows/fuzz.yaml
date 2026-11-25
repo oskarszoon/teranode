@@ -58,7 +58,7 @@ env:
 jobs:
   fuzz:
     name: ${{ matrix.target }}
-    runs-on: teranode-runner-8-core
+    runs-on: teranode-sh-8
     timeout-minutes: ${{ fromJSON(github.event.inputs.timeout_minutes || '45') }}
     strategy:
       # One target finding a crasher must not cancel the others — each is an
@@ -241,3 +241,7 @@ jobs:
             fuzz-${{ matrix.target }}.log
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Log runner usage
+        if: always()
+        uses: ./.github/actions/runner-usage

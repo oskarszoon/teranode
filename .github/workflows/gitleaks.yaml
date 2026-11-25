@@ -14,8 +14,9 @@ permissions:
 jobs:
   gitleaks:
     name: gitleaks
-    # arm64-safe: downloads the gitleaks binary and scans git history only.
-    runs-on: teranode-runner-4-core-arm
+    # Arch-neutral: downloads the gitleaks binary for the runner's arch and
+    # scans git history only.
+    runs-on: teranode-sh-4
     env:
       GITLEAKS_VERSION: "8.18.4"
     steps:
@@ -27,9 +28,14 @@ jobs:
       - name: Install gitleaks
         run: |
           set -euo pipefail
+          case "$(uname -m)" in
+            x86_64) arch=x64 ;;
+            aarch64) arch=arm64 ;;
+            *) echo "::error::unsupported arch $(uname -m)"; exit 1 ;;
+          esac
           mkdir -p "${RUNNER_TEMP}/bin"
           curl -sSfL --proto '=https' --proto-redir '=https' --tlsv1.2 \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${arch}.tar.gz" \
             | tar -xz -C "${RUNNER_TEMP}/bin" gitleaks
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
           "${RUNNER_TEMP}/bin/gitleaks" version
@@ -49,3 +55,7 @@ jobs:
             --no-banner \
             --exit-code 1 \
             --log-opts="--no-merges ${BASE_SHA}..${HEAD_SHA}"
+
+      - name: Log runner usage
+        if: always()
+        uses: ./.github/actions/runner-usage
