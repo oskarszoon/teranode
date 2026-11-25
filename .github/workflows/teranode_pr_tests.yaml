@@ -152,6 +152,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
 
+      # The unit shard runs the most packages; one shard is enough to size the
+      # runners from.
+      - name: Log runner usage
+        if: always() && matrix.shard == 'unit'
+        uses: ./.github/actions/runner-usage
+
   test:
     name: test
     # The required check. Fails unless every test shard passed, then merges their

@@ -61,6 +61,11 @@ jobs:
           path: /tmp/teranode-test-results/smoketest-results.txt
           retention-days: 2
 
+      # One shard is enough to size the runners from.
+      - name: Log runner usage
+        if: always() && matrix.shard == 0
+        uses: ./.github/actions/runner-usage
+
   prunertest:
     name: prunertest
     # arm64: TestPruner/TestBlobDeletion use aerospike (8.1, arm64) but no
